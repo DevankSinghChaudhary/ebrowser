@@ -7,7 +7,13 @@ authors = [
     { name = "devanksinghchaudhary", email = "devanksinghchaudhary@gmail.com" }
 ]
 requires-python = ">=3.14"
+license = ""
+
 dependencies = ["browser-harness==0.1.13", "httpx[http2]>=0.28,<1"]
+
+[project.optional-dependencies]
+ollama = ["ollama",]
+codex = ["openai-codex","pydantic",]
 
 [project.scripts]
 ebrowser = "ebrowser:main"

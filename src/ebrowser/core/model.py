@@ -4,20 +4,102 @@ import json
 import math
 import os
 import time
+from functools import lru_cache
 
 import httpx
-import ollama
-from openai_codex import Codex
-from pydantic import BaseModel, ConfigDict, Field
-
-from evident.auth import AuthCodex
 
 from .questions import NEXT_ACTION, TARGET, TEXT_VALUE
 
 CLIENT = httpx.Client(http2=True, timeout=25)
+
+
+# Optional dependency loaders
+
+
+def _load_codex():
+    try:
+        import openai_codex
+    except ImportError as exc:
+        raise ImportError(
+            "Codex support requires the optional dependency. "
+            "Install it with: pip install 'ebrowser[codex]'"
+        ) from exc
+
+    return openai_codex
+
+
+def _load_ollama():
+    try:
+        import ollama
+    except ImportError as exc:
+        raise ImportError(
+            "Local model support requires the optional dependency. "
+            "Install it with: pip install 'ebrowser[ollama]'"
+        ) from exc
+
+    return ollama
+
+
+@lru_cache(maxsize=1)
+def _load_value_schema():
+    try:
+        from pydantic import BaseModel, ConfigDict, Field
+    except ImportError as exc:
+        raise ImportError(
+            "Codex response validation requires Pydantic. "
+            "Install it with: pip install 'ebrowser[codex]'"
+        ) from exc
+
+    class ValueSchema(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        value: str = Field(description="Value supplied for text input field")
+
+    return ValueSchema
+
+
+# Codex authentication
+
+
+class AuthCodex:
+    def __init__(self):
+        self._sdk = None
+
+    @property
+    def sdk(self):
+        if self._sdk is None:
+            self._sdk = _load_codex()
+        return self._sdk
+
+    def authenticate(self):
+        import webbrowser
+
+        with self.sdk.Codex() as client:
+            if client.account().account is not None:
+                print("Already authenticated. Start your research session")
+            else:
+                login = client.login_chatgpt()
+                webbrowser.open(login.auth_url)
+                print(login.wait().success)
+
+    def logout(self):
+        with self.sdk.Codex() as client:
+            if client.account().account is not None:
+                client.logout()
+
+    def models(self):
+        with self.sdk.Codex() as client:
+            response = client.models()
+            models = response.data
+            return {
+                model.display_name: model.id for model in models if not model.hidden
+            }
+
+
 codex = AuthCodex()
-DEFAULT_CODEX_MODEL = list(codex.models().values())[0]
-# GPT Luna For Free Users
+
+
+def _default_codex_model():
+    return list(codex.models().values())[0]
 
 
 def post_json(url, key, body):
@@ -51,32 +133,32 @@ def normalize_questions(questions):
 
 
 def post_ollama(body):
+    ollama = _load_ollama()
     questions = normalize_questions(body["questions"])
     return ollama.systemone(
         model=body["model"], state=body["state"], questions=questions
     )
 
 
-class ValueSchema(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    value: str = Field(description="Value supplied for text input field")
-
-
-valueSchema = ValueSchema.model_json_schema()
-
-
 def _codex(context):
+    sdk = _load_codex()
+    ValueSchema = _load_value_schema()
+
     codex.authenticate()
-    with Codex() as _codex:
+
+    with sdk.Codex() as client:
         start = time.perf_counter()
-        thread = _codex.thread_start(developer_instructions=TEXT_VALUE)
-        _response = thread.run(json.dumps(context), output_schema=valueSchema)
-        value = ValueSchema.model_validate_json(_response.final_response)
-        print(value.value)
+        thread = client.thread_start(developer_instructions=TEXT_VALUE)
+        response = thread.run(
+            json.dumps(context),
+            output_schema=ValueSchema.model_json_schema(),
+        )
+        value = ValueSchema.model_validate_json(response.final_response)
+
         return value.value, {
-            "model": DEFAULT_CODEX_MODEL,
+            "model": _default_codex_model(),
             "latency_ms": round((time.perf_counter() - start) * 1000),
-            "usage": _response.usage,
+            "usage": response.usage,
         }
 
 
