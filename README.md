@@ -11,3 +11,10 @@
     />
   </picture>
 </p>
+
+Browser loop for decision models and text models.  
+Local decision layer and codex OAuth layer on top of
+original project.  
+[jev_ultrafast](https://github.com/browser-use/jev-ultrafast)
+
+

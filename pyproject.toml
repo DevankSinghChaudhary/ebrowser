@@ -1,7 +1,7 @@
 [project]
 name = "ebrowser"
 version = "0.1.0"
-description = "Add your description here"
+description = "Browser loop for decision model to control the actual browser"
 readme = "README.md"
 authors = [
     { name = "devanksinghchaudhary", email = "devanksinghchaudhary@gmail.com" }
