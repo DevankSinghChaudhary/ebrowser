@@ -7,7 +7,7 @@ authors = [
     { name = "devanksinghchaudhary", email = "devanksinghchaudhary@gmail.com" }
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = ["browser-harness==0.1.13", "httpx[http2]>=0.28,<1"]
 
 [project.scripts]
 ebrowser = "ebrowser:main"
