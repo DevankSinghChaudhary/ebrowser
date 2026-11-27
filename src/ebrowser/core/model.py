@@ -224,7 +224,7 @@ def action_space(actions):
     return elements, targets, controls
 
 
-def choose(state, goal, history, jev):
+def choose(state, goal, history, jev, dmodel):
     elements, targets, controls = action_space(state["actions"])
     labels = {
         "CLICK": "Click an element, button, menu option, autocomplete suggestion, or calendar day.",
@@ -283,7 +283,7 @@ def choose(state, goal, history, jev):
             "https://api.typesafe.ai/v1/systemone", os.environ["TYPESAFE_API_KEY"], body
         )
     else:
-        body["model"] = "tev1:4b"
+        body["model"] = dmodel
         result = post_ollama(body)
     operation_answer = validate_choice(
         result["answers"].get("operation", {}), operations

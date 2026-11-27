@@ -11,7 +11,15 @@ from .questions import MAX_STEPS
 
 class Agent:
     def __init__(
-        self, url, goals, *, record_dir=None, screenshots=False, jev=False, codex=True
+        self,
+        url,
+        goals,
+        *,
+        record_dir=None,
+        screenshots=False,
+        jev=False,
+        codex=True,
+        dmodel="tev1:4b",
     ):
         task = goals.strip() if isinstance(goals, str) else "\n".join(goals).strip()
         if not task:
@@ -19,6 +27,7 @@ class Agent:
         plan = [task]
         self.jev = jev
         self.codex = codex
+        self.dmodel = dmodel
         self.pending_text = None
         self.browser = Browser(url)
         self.record_dir = Path(record_dir) if record_dir else None
@@ -85,7 +94,11 @@ class Agent:
             if len(state["decisions"]) >= MAX_STEPS * 2:
                 raise ValueError("Reached the demo's model-call budget")
             state["decision"] = choose(
-                state["page"], state["goal"], state["history"], jev=self.jev
+                state["page"],
+                state["goal"],
+                state["history"],
+                jev=self.jev,
+                dmodel=self.dmodel,
             )
             state["decisions"].append(
                 {

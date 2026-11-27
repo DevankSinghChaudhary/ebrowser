@@ -72,33 +72,23 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
-all = [
-    { name = "ollama" },
-    { name = "openai-codex" },
-    { name = "pydantic" },
-]
 codex = [
     { name = "openai-codex" },
+    { name = "pydantic" },
 ]
 ollama = [
     { name = "ollama" },
-]
-pydantic = [
-    { name = "pydantic" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "browser-harness", specifier = "==0.1.13" },
     { name = "httpx", extras = ["http2"], specifier = ">=0.28,<1" },
-    { name = "ollama", marker = "extra == 'all'" },
     { name = "ollama", marker = "extra == 'ollama'" },
-    { name = "openai-codex", marker = "extra == 'all'" },
     { name = "openai-codex", marker = "extra == 'codex'" },
-    { name = "pydantic", marker = "extra == 'all'" },
-    { name = "pydantic", marker = "extra == 'pydantic'" },
+    { name = "pydantic", marker = "extra == 'codex'" },
 ]
-provides-extras = ["ollama", "codex", "pydantic", "all"]
+provides-extras = ["ollama", "codex"]
 
 [[package]]
 name = "fetch-use"

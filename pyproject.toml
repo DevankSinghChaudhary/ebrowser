@@ -1,6 +1,6 @@
 [project]
 name = "ebrowser"
-version = "0.1.0"
+version = "0.1.1"
 description = "Browser loop for decision model to control the actual browser"
 readme = "README.md"
 authors = [
